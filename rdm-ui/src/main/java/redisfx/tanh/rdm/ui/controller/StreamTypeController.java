@@ -125,6 +125,10 @@ public class StreamTypeController extends BaseKeyPageController<StreamTypeTable>
                 delRow.setDisable(false);
                 this.lastSelect = newValue;
                 Platform.runLater(() -> {
+                    //切换选中行时会重新创建子控制器，旧的需要关闭，避免监听和缓存泄漏
+                    if (byteArrayController != null) {
+                        byteArrayController.close();
+                    }
                     Tuple2<AnchorPane, ByteArrayController> valueTuple2 = loadByteArrayView(newValue.getBytes(),ValueTypeEnum.JSON);
                     byteArrayController = valueTuple2.t2();
                     VBox vBox = (VBox) borderPane.getCenter();
@@ -169,8 +173,7 @@ public class StreamTypeController extends BaseKeyPageController<StreamTypeTable>
 
     @Override
     protected Predicate<StreamTypeTable> createNameFilter(String query) {
-        String regex = query.replace("?", ".?").replace("*", ".*?");
-        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+        Pattern pattern = wildcardPattern(query);
         return o -> pattern.matcher(o.getValue()).find();
     }
 

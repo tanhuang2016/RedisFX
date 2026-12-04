@@ -485,6 +485,8 @@ public class ServerConnectionsController extends BaseWindowController<MainContro
         RedisContext redisContext = RedisFactorySingleton.getInstance().createRedisContext(redisConfig);
         Message message = redisContext.useRedisClient().testConnect();
         if (!message.isSuccess()) {
+            //测试失败，及时释放连接，避免每次连接失败都泄漏一个客户端
+            redisContext.close();
             GuiUtil.alert(Alert.AlertType.WARNING, message.getMessage());
             return;
         }

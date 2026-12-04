@@ -80,6 +80,10 @@ public class ByteArrayController extends BaseController<BaseController<?>> imple
     private ToggleGroup viewerGroup ;
     private ToggleGroup converterGroup ;
     /**
+     * 菜单选中监听是否已经绑定，setByteArray会被多次调用，避免重复绑定
+     */
+    private boolean typeMenuTextBound;
+    /**
      * 当前value的二进制
      */
     private byte[] currentValue;
@@ -354,14 +358,16 @@ public class ByteArrayController extends BaseController<BaseController<?>> imple
      * @param type  类型
      */
     public void setByteArray(byte[] currentValue,ValueTypeEnum type) {
-        this.currentValue = currentValue;
-        long currentSize = currentValue.length;
+        //key过期或不存在时上层可能拿到null，按空值展示，避免NPE
+        byte[] value = currentValue == null ? new byte[0] : currentValue;
+        this.currentValue = value;
+        long currentSize = value.length;
         //根据key的类型切换对应视图
         this.size.setText(String.format(SIZE, Util.convertMemorySizeStr(currentSize,2)));
-        this.converter = ValueConverters.converterByValue(currentValue);
-        byte[] decode = currentValue;
+        this.converter = ValueConverters.converterByValue(value);
+        byte[] decode = value;
         try {
-           decode = converter.decode(currentValue);
+           decode = converter.decode(value);
         }catch (Exception e){
             log.error("setByteArray decode exception", e);
             GuiUtil.alert(Alert.AlertType.ERROR,e.getMessage());
@@ -377,7 +383,10 @@ public class ByteArrayController extends BaseController<BaseController<?>> imple
         selectMenuItemByName(converterMenu.getItems(),converter.name());
         // 监听选中事件，绑定typeMenuButton文本
         updateTypeMenuButtonText(viewerGroup, converterGroup);
-        bindTypeMenuButtonText(viewerGroup, converterGroup);
+        if (!typeMenuTextBound) {
+            bindTypeMenuButtonText(viewerGroup, converterGroup);
+            typeMenuTextBound = true;
+        }
     }
 
     /**

@@ -102,7 +102,9 @@ public class PubSubController extends BaseClientController<ServerTabController> 
      * 取消订阅
      */
     private void unsubscribe() {
-        this.subscriber.unsubscribe();
+        if (this.subscriber != null) {
+            this.subscriber.unsubscribe();
+        }
     }
 
     /**
@@ -156,7 +158,8 @@ public class PubSubController extends BaseClientController<ServerTabController> 
 
     @Override
     public void close() {
-        super.close();
+        //先退订，父类会关闭subscriber所在的连接，关闭之后再退订会失败
         unsubscribe();
+        super.close();
     }
 }

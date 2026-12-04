@@ -90,7 +90,7 @@ public class AdvancedPageController  {
 
     private void setData(AdvancedSetting setting) {
         connectionTimeout.getEditor().setText(String.valueOf(setting.getConnectionTimeout()));
-        soTimeout.getEditor().setText(String.valueOf(setting.getConnectionTimeout()));
+        soTimeout.getEditor().setText(String.valueOf(setting.getSoTimeout()));
         treeShow.setSelected(setting.isTreeShow());
         listShow.setSelected(!setting.isTreeShow());
         keySeparatorRegex.setSelected(setting.getKeySeparatorRegex());

@@ -114,10 +114,16 @@ public abstract class BaseClientController<T> extends BaseController<T>{
     @Override
     public void close() {
         super.close();
+        //控制器可能在setParameter之前就被关闭（例如窗口创建失败），此时没有连接需要处理
+        if (parameter.get() == null) {
+            return;
+        }
         int tabType = parameter.get().getTabType();
         //这几个类型，使用单独的客户端连接，需要单独关闭
         if(tabType== PassParameter.CONSOLE||tabType== PassParameter.MONITOR||tabType== PassParameter.PUBSUB||tabType== PassParameter.REPORT){
-            this.redisClient.close();
+            if (this.redisClient != null) {
+                this.redisClient.close();
+            }
         }
     }
 }

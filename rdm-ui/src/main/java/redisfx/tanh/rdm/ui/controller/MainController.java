@@ -413,7 +413,6 @@ public class MainController extends BaseWindowController<Main> {
         GuiUtil.setIconAndKey(selectAll,new FontIcon(Feather.CHECK_SQUARE),new KeyCodeCombination(KeyCode.A, CONTROL_DOWN));
         GuiUtil.setIconAndKey(deselect,new FontIcon(Feather.SQUARE),new KeyCodeCombination(KeyCode.A, CONTROL_DOWN,SHIFT_DOWN));
         //视图菜单按钮
-        fullScreen.setAccelerator(new KeyCodeCombination(KeyCode.F11));
         if (System.getProperty("os.name").toLowerCase().contains("mac")) {
             fullScreen.setAccelerator(new KeyCodeCombination(KeyCode.F, CONTROL_DOWN, META_DOWN));
         } else {
@@ -976,6 +975,9 @@ public class MainController extends BaseWindowController<Main> {
             }
         } catch (IOException|InterruptedException e) {
            log.error("getReleaseProperties exception:{} ",apiUrl , e);
+           if (e instanceof InterruptedException) {
+               Thread.currentThread().interrupt();
+           }
         }
         return null;
 

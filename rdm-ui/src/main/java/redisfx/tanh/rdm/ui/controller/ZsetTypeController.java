@@ -122,6 +122,10 @@ public class ZsetTypeController extends BaseKeyPageController<ZsetTypeTable> imp
                 save.setDisable(false);
                 this.lastSelect = newValue;
                 Platform.runLater(() -> {
+                    //切换选中行时会重新创建子控制器，旧的需要关闭，避免监听和缓存泄漏
+                    if (byteArrayController != null) {
+                        byteArrayController.close();
+                    }
                     Tuple2<AnchorPane, ByteArrayController> valueTuple2 = loadByteArrayView(newValue.getBytes());
                     byteArrayController = valueTuple2.t2();
                     VBox vBox = (VBox) borderPane.getCenter();
@@ -163,8 +167,7 @@ public class ZsetTypeController extends BaseKeyPageController<ZsetTypeTable> imp
 
     @Override
     protected Predicate<ZsetTypeTable> createNameFilter(String query) {
-        String regex = query.replace("?", ".?").replace("*", ".*?");
-        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+        Pattern pattern = wildcardPattern(query);
         return o -> pattern.matcher(o.getValue()).find();
     }
 
@@ -177,7 +180,13 @@ public class ZsetTypeController extends BaseKeyPageController<ZsetTypeTable> imp
     public void save(ActionEvent actionEvent) {
         //修改后的value
         byte[] value = byteArrayController.getByteArray();
-        double score = Double.parseDouble(this.score.getText());
+        double score;
+        try {
+            score = Double.parseDouble(this.score.getText().trim());
+        } catch (NumberFormatException e) {
+            GuiUtil.messageError(language("alert.message.number.invalid"));
+            return;
+        }
         int i = this.list.indexOf(lastSelect);
         async(() -> {
             //value发生变化的情况,需要先删后增
@@ -220,7 +229,13 @@ public class ZsetTypeController extends BaseKeyPageController<ZsetTypeTable> imp
         stage.show();
         //设置确定事件咯
         appendTuple2.t2().ok.setOnAction(event -> {
-            double v = Double.parseDouble(score.getText());
+            double v;
+            try {
+                v = Double.parseDouble(score.getText().trim());
+            } catch (NumberFormatException e) {
+                GuiUtil.messageError(language("alert.message.number.invalid"));
+                return;
+            }
             byte[] byteArray = tuple2.t2().getByteArray();
             async(() -> {
                 exeRedis(j -> j.zadd(this.parameter.get().getKey().getBytes(), v, byteArray));

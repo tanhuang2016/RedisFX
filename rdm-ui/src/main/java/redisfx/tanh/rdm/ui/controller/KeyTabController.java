@@ -402,7 +402,14 @@ public class KeyTabController extends BaseClientController<ServerTabController> 
     @Override
     public void close() {
         super.close();
-        refreshTextTimeline.stop();
-        refreshTextTimeline=null;
+        //自动刷新或未完成初始化时timeline可能为null
+        if (refreshTextTimeline != null) {
+            refreshTextTimeline.stop();
+            refreshTextTimeline = null;
+        }
+        if (refreshPopover != null) {
+            refreshPopover.hide();
+            refreshPopover = null;
+        }
     }
 }

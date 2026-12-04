@@ -16,7 +16,8 @@ public  class RefreshPopover extends BaseController<RefreshPopover.IRefreshPopov
     public ToggleSwitch autoRefreshToggleSwitch;
     public TextField rate;
     private Timeline refreshTimeline;
-    private Integer rateValue;
+    private int rateValue = DEFAULT_RATE_SECONDS;
+    private static final int DEFAULT_RATE_SECONDS = 5;
 
 
     @Override
@@ -34,7 +35,7 @@ public  class RefreshPopover extends BaseController<RefreshPopover.IRefreshPopov
             // 如果 newValue 为 false，表示光标离开了输入框
             if (!newValue) {
                 // 如果自动刷新正在运行，重启它以应用新的时间间隔
-                if (autoRefreshToggleSwitch.isSelected() && rateValue!=Integer.parseInt(rate.getText())) {
+                if (autoRefreshToggleSwitch.isSelected() && rateValue != parseRate()) {
                     stopAutoRefresh();
                     startAutoRefresh();
                 }
@@ -57,7 +58,9 @@ public  class RefreshPopover extends BaseController<RefreshPopover.IRefreshPopov
      * 启动自动刷新
      */
     private void startAutoRefresh() {
-        rateValue=Integer.parseInt(rate.getText());
+        rateValue = parseRate();
+        //把合法的间隔回填到输入框，避免空值/0导致0秒无限刷新
+        rate.setText(String.valueOf(rateValue));
         // 创建时间线，每5秒执行一次
         refreshTimeline = new Timeline(
                 new KeyFrame(Duration.seconds(rateValue), event -> refresh())
@@ -67,6 +70,19 @@ public  class RefreshPopover extends BaseController<RefreshPopover.IRefreshPopov
         this.parentController.setUpdateRefreshState(true,rateValue);
         //立马调一次刷新
         refresh();
+    }
+
+    /**
+     * 解析刷新间隔，非法或小于等于0时使用默认值
+     * @return 刷新间隔(秒)
+     */
+    private int parseRate() {
+        try {
+            int value = Integer.parseInt(rate.getText().trim());
+            return value > 0 ? value : DEFAULT_RATE_SECONDS;
+        } catch (NumberFormatException e) {
+            return DEFAULT_RATE_SECONDS;
+        }
     }
 
     /**
@@ -86,6 +102,8 @@ public  class RefreshPopover extends BaseController<RefreshPopover.IRefreshPopov
             refreshTimeline.stop();
             refreshTimeline=null;
         }
+        //从父控制器的children中移除自己
+        super.close();
     }
 
     public static interface   IRefreshPopover{

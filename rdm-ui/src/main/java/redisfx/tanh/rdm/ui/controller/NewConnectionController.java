@@ -26,7 +26,6 @@ import redisfx.tanh.rdm.ui.util.GuiUtil;
 
 import java.io.File;
 import java.net.URL;
-import java.util.Objects;
 import java.util.ResourceBundle;
 
 import static redisfx.tanh.rdm.ui.common.Constant.ALERT_MESSAGE_CONNECT_SUCCESS;
@@ -215,7 +214,7 @@ public class NewConnectionController extends BaseWindowController<ServerConnecti
      */
     private void setData(AdvancedSetting setting) {
         connectionTimeout.getEditor().setText(String.valueOf(setting.getConnectionTimeout()));
-        soTimeout.getEditor().setText(String.valueOf(setting.getConnectionTimeout()));
+        soTimeout.getEditor().setText(String.valueOf(setting.getSoTimeout()));
         treeShow.setSelected(setting.isTreeShow());
         listShow.setSelected(!setting.isTreeShow());
         keySeparator.setText(setting.getKeySeparator());
@@ -433,7 +432,7 @@ public class NewConnectionController extends BaseWindowController<ServerConnecti
                 break;
 
         }
-        if(Objects.requireNonNull(message).isSuccess()){
+        if(message != null && message.isSuccess()){
             currentStage.close();
         }
         //如果是快速连接的话，确认之后，直接打开连接

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 /**
  *
@@ -70,6 +71,26 @@ public abstract class BaseController<T> implements AutoCloseable {
      */
     protected void filterIntegerInputListener(boolean flg,TextField... port) {
         GuiUtil.filterIntegerInput(flg,port);
+    }
+
+    /**
+     * 把查询文本中的 * / ? 通配符转换为正则，其余字符全部按字面量处理。
+     * 这样用户输入 "("、"["、"+" 等正则元字符时不会抛 PatternSyntaxException，
+     * "." 等字符也不会被当成通配符。
+     *
+     * @param query 查询文本
+     * @return 不区分大小写的通配符正则
+     */
+    protected static Pattern wildcardPattern(String query) {
+        StringBuilder regex = new StringBuilder();
+        for (char c : query.toCharArray()) {
+            switch (c) {
+                case '*' -> regex.append(".*?");
+                case '?' -> regex.append(".?");
+                default -> regex.append(Pattern.quote(String.valueOf(c)));
+            }
+        }
+        return Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
     }
 
     /**

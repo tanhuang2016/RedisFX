@@ -127,6 +127,13 @@ public class HashTypeController extends BaseKeyPageController<HashTypeTable> imp
                 save.setDisable(false);
                 this.lastSelect = newTable;
                 Platform.runLater(() -> {
+                    //切换选中行时会重新创建子控制器，旧的需要关闭，避免监听和缓存泄漏
+                    if (byteArrayController != null) {
+                        byteArrayController.close();
+                    }
+                    if (keyByteArrayController != null) {
+                        keyByteArrayController.close();
+                    }
                     Tuple2<AnchorPane, ByteArrayController> keyTuple2 = loadByteArrayView(newTable.getKeyBytes());
                     Tuple2<AnchorPane, ByteArrayController> valueTuple2 = loadByteArrayView(newTable.getBytes());
                     byteArrayController = valueTuple2.t2();
@@ -171,8 +178,7 @@ public class HashTypeController extends BaseKeyPageController<HashTypeTable> imp
 
     @Override
     protected Predicate<HashTypeTable> createNameFilter(String query) {
-        String regex = query.replace("?", ".?").replace("*", ".*?");
-        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+        Pattern pattern = wildcardPattern(query);
         return o -> pattern.matcher(o.getKey()).find();
     }
 

@@ -136,6 +136,8 @@ public class MonitorController extends BaseClientController<ServerTabController>
     @Override
     public void close() {
         stopMonitor();
+        //父类负责关闭本tab独占的客户端连接、移除事件订阅和子控制器
+        super.close();
     }
 
     /**

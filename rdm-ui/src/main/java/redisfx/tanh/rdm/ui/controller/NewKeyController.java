@@ -57,7 +57,14 @@ public class NewKeyController extends BaseClientController<ServerTabController> 
         String keyType = this.parameter.get().getKeyType();
         RedisDataTypeEnum byType = RedisDataTypeEnum.getByType(keyType);
         NewKeyHandler newKeyHandler = byType.newKeyHandler;
-        Message message = newKeyHandler.newKey(this.redisClient, this.currentDb, key.getText(), Long.parseLong(ttl.getText()));
+        long ttlValue;
+        try {
+            ttlValue = Long.parseLong(ttl.getText().trim());
+        } catch (NumberFormatException e) {
+            GuiUtil.messageError(language("alert.message.number.invalid"));
+            return;
+        }
+        Message message = newKeyHandler.newKey(this.redisClient, this.currentDb, key.getText(), ttlValue);
         if(message.isSuccess()){
             //将新增的key,添加到参数
             this.parameter.get().setKey(key.getText());

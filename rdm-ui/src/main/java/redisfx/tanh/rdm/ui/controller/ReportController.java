@@ -86,7 +86,7 @@ public class ReportController extends BaseClientController<ServerTabController> 
     public CustomTextField findTextField;
     public Button findButton;
     public TableView<InfoTable> infoTable;
-    public List<InfoTable> list;
+    public List<InfoTable> list = new ArrayList<>();
     public ModalPane modalPane;
     public HBox topDialog;
     public HBox topDialogContent;
@@ -502,8 +502,7 @@ public class ReportController extends BaseClientController<ServerTabController> 
         infoTable.getItems().setAll(newList);
     }
     private Predicate<InfoTable> createNameFilter(String query) {
-        String regex = query.replace("?", ".?").replace("*", ".*?");
-        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+        Pattern pattern = wildcardPattern(query);
         return o -> pattern.matcher(o.getKey()).find();
     }
 
@@ -741,14 +740,21 @@ public class ReportController extends BaseClientController<ServerTabController> 
              commands.jsonStrLen(key);
         }else if(type==List.class){
              commands.jsonArrLen(key);
+        }else {
+            //标量类型没有对应的JSON长度命令，也要占位，否则长度结果和key列表会错位
+            commands.defaultValue(-1L);
         }
 
     }
     public void keySize(ActionEvent actionEvent) {
-       topTable.getItems().setAll((List<TopKeyTable>) keySize.getUserData());
+        if (keySize.getUserData() instanceof List<?> list) {
+            topTable.getItems().setAll((List<TopKeyTable>) list);
+        }
     }
     public void keyLength(ActionEvent actionEvent) {
-        topTable.getItems().setAll((List<TopKeyTable>) keyLength.getUserData());
+        if (keyLength.getUserData() instanceof List<?> list) {
+            topTable.getItems().setAll((List<TopKeyTable>) list);
+        }
     }
 
 
@@ -758,6 +764,7 @@ public class ReportController extends BaseClientController<ServerTabController> 
     @FXML
     public void scannedMore(ActionEvent actionEvent) {
         async(() -> {
+            List<TopKeyTable> snapshot;
             synchronized (lock){
                 RedisKeyScanner.ScannerResult result = this.scanner.scan();
                 List<String> keys = result.getKeys();
@@ -780,6 +787,10 @@ public class ReportController extends BaseClientController<ServerTabController> 
                                 Long memory = (Long) pipelineResults.get(curIndex++);
                                 String type = (String) pipelineResults.get(curIndex++);
                                 Long ttl = (Long) pipelineResults.get(curIndex);
+                                //key在scan和取值之间过期时memory为null，跳过，避免后续拆箱NPE
+                                if (memory == null || type == null) {
+                                    continue;
+                                }
                                 //管道执行查length的命令
                                 lengthByType(key, type,commands);
                                 TopKeyTable topKeyTable = new TopKeyTable(key, type, ttl, memory);
@@ -793,7 +804,8 @@ public class ReportController extends BaseClientController<ServerTabController> 
                         }
                     },this.currentDb);
                     //在次处理获取length的结果
-                    for (int i = 0; i < topKeyTableList.size(); i++) {
+                    int lengthResultSize = Math.min(topKeyTableList.size(), pipelineLengthResults.size());
+                    for (int i = 0; i < lengthResultSize; i++) {
                         Object o = pipelineLengthResults.get(i);
                         if(o instanceof Long v){
                             topKeyTableList.get(i).setLength(v);
@@ -806,9 +818,11 @@ public class ReportController extends BaseClientController<ServerTabController> 
 
                 }
                 updateScannedKeys();
+                //界面上用的数据在锁内做一次快照，避免更新图表时被下一批扫描并发修改
+                snapshot = List.copyOf(topKeyTables);
             }
-            updatePiesData(topKeyTables);
-            updateTopData(topKeyTables);
+            updatePiesData(snapshot);
+            updateTopData(snapshot);
         });
 
     }

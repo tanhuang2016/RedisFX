@@ -498,6 +498,8 @@ public class ServerTabController extends BaseClientController<MainController> {
         treeView.setShowRoot(false);
         //默认根节点为选中节点
         treeView.getSelectionModel().select(treeView.getRoot());
+        //选中监听是在这里之后才注册的，需要同步初始化，否则右键菜单的打开/双击会拿到null
+        this.lastSelectedNode = treeView.getRoot();
         treeView.setCellFactory(tv -> new CheckBoxTreeCell<>() {
 
             @Override
@@ -767,7 +769,9 @@ public class ServerTabController extends BaseClientController<MainController> {
                     items.add(dbNode);
                 }
                 choiceBox.setItems(items);
-                choiceBox.setValue(items.get(selectedItem.getDb()));
+                //初始化是异步的，刷新时可能还没有选中项，此时回退到第一个db，避免NPE
+                DBNode value = selectedItem == null ? items.getFirst() : items.get(selectedItem.getDb());
+                choiceBox.setValue(value);
             });
         });
 
@@ -1110,6 +1114,9 @@ public class ServerTabController extends BaseClientController<MainController> {
      * @param actionEvent 触发事件
      */
     public void open(ActionEvent actionEvent)  {
+        if(this.lastSelectedNode == null || this.lastSelectedNode.getValue() == null){
+            return;
+        }
         if(!this.lastSelectedNode.isLeaf()){
             this.lastSelectedNode.setExpanded(true);
             return;
@@ -1440,6 +1447,9 @@ public class ServerTabController extends BaseClientController<MainController> {
                     return;
                 }
             }else {
+                if(delKeys.isEmpty()){
+                    return;
+                }
                 if(GuiUtil.alertRemoveCancel(delKeys.getFirst())){
                     return;
                 }
@@ -1515,6 +1525,13 @@ public class ServerTabController extends BaseClientController<MainController> {
             String key = controller.getParameter().getKey();
             if(delKeys.contains(key)){
                 delTabs.add(tab);
+            }
+        }
+        //直接remove不会触发Tab的onClosed事件，需要手动关闭控制器，
+        //否则里面的事件订阅、刷新Timeline等资源不会释放
+        for (Tab tab : delTabs) {
+            if(tab.getContent() != null && tab.getContent().getUserData() instanceof BaseClientController<?> controller){
+                controller.close();
             }
         }
         dbTabPane.getTabs().removeAll(delTabs);
